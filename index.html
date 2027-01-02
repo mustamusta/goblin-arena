@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raid and Arena</title>
+<meta name="claude:search" content="A playable 3D arena battle game. The player buys goblins from a moving shop belt, drops them and gold onto a blue isometric arena, collects coins and survives waves and bosses. Bright low-poly cartoon style, made for a phone held sideways. Auto battler, wave survival.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raid and Arena">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="app.webmanifest">
+<script>
+// The address with ?test at the end is the test version. Saved to the home screen it stays the test version.
+window.TEST = window.TEST || /[?&]test/.test(location.search);
+if (TEST) document.querySelector("[rel=manifest]").href = "test.webmanifest";
+// The game listens to every key. While somebody writes a note, the letters belong to the note.
+for (const k of ["keydown", "keyup", "keypress"]) addEventListener(k, e => { if (e.target.closest?.("#note")) e.stopImmediatePropagation(); }, true);
+</script>
+<script>
+{
+  const real = window.fetch, name = "goblin-20270102195748";
+  let shelf = null;      // private windows and closed frames have none: then everything is loaded as usual
+  try { shelf = caches.open(name).catch(() => null); caches.keys().then(all => all.forEach(n => { if (n.startsWith("goblin-") && n !== name) caches.delete(n); })).catch(() => {}); } catch {}
+  const kept = async url => { try { return await (await shelf).match(url); } catch {} };
+  const keep = async (url, body, type) => { try { await (await shelf).put(url, new Response(body, { headers: { "Content-Type": type } })); } catch {} };
+  window.fetch = async (what, how) => {
+    const url = String(what.url || what), one = url.match(/(StreamingAssets\/.*|Build\/Web\.wasm)/);
+    if (one) {
+      const file = one[0] + "?v=20270102195748", had = await kept(file), r = had || await real(file);
+      if (r.ok && !had) keep(file, await r.clone().blob(), r.headers.get("Content-Type") || "");
+      return r;
+    }
+    if (!url.includes("Web.data")) return real(what, how);
+    const names = [...Array(7).keys()].map(i => "Build/part" + i + ".data?v=20270102195748"), had = await Promise.all(names.map(kept));
+    const parts = await Promise.all(names.map((n, i) => had[i] || real(n)));
+    const bad = parts.find(p => !p.ok);
+    if (bad) return bad;
+    let i = 0, reader = parts[0].body.getReader(), read = [];
+    return new Response(new ReadableStream({ async pull(out) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (!done) { if (!had[i]) read.push(value.slice()); return out.enqueue(value); }
+        if (!had[i]) keep(names[i], new Blob(read), "application/octet-stream");
+        read = [];
+        if (++i === parts.length) return out.close();
+        reader = parts[i].body.getReader();
+      }
+    } }), { headers: { "Content-Length": "153975500", "Content-Type": "application/octet-stream" } });
+  };
+}
+</script>
+<style>
+:root{--l:env(safe-area-inset-left,0px);--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
+#cover{position:fixed;visibility:hidden;padding:var(--t) var(--r) var(--b) var(--l)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#20302a;color:#fff;overflow:hidden;font:700 17px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:100dvh}
+#c{display:block;width:100vw;height:100dvh;background:#20302a;outline:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#turn{display:none;margin:0;padding:0 20px;text-align:center}
+@media(orientation:portrait) and (max-width:700px){body:not(.upright) #c{height:62vw}body:not(.upright) #turn{display:block}}
+/* One arena is played with the phone held upright. A wide screen shows it as tall as a phone. */
+.upright #c{width:min(100vw,60dvh)}
+#up{display:none;position:fixed;inset:0;align-items:center;justify-content:center;background:#20302ae6;font-size:24px;text-align:center;padding:20px}
+.aslant #up{display:flex}
+@font-face{font-family:Erica;src:url(erica.ttf)}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2.5vh;background:#0f1a24 url(load.webp) 100% 60%/cover;padding:calc(12px + var(--t)) 20px calc(12px + var(--b)) calc(4vw + var(--l));font-family:Erica,system-ui,sans-serif;font-weight:400}
+#load h1{margin:0;width:min(41vw,96vh)}
+#load img{display:block;width:100%}
+/* A plank with chipped ends, cut like the letters of the title. */
+#bar{width:min(41vw,96vh);height:26px;padding:5px 7px;background:#000;clip-path:polygon(0 18%,3% 0,38% 7%,71% 0,98% 5%,100% 46%,98.6% 60%,99.5% 92%,64% 100%,30% 93%,2% 100%,1% 62%)}
+#fill{height:100%;width:0;background:linear-gradient(#f7bd0c 68%,#c98206 68%);clip-path:polygon(0 8%,100% 0,calc(100% - 5px) 45%,100% 62%,calc(100% - 7px) 100%,1% 94%)}
+#msg{margin:0;width:min(41vw,96vh);text-align:center;letter-spacing:.04em;overflow-wrap:anywhere;color:#f6e8c4;text-shadow:0 2px 0 #000,0 0 6px #000}
+@media(max-aspect-ratio:8/5){#load{background-position:0 60%}}
+@media(orientation:portrait){#load{align-items:center;justify-content:flex-start;padding:calc(8vh + var(--t)) 20px 20px;background-position:0 100%}#load h1,#bar,#msg{width:min(84vw,520px)}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="-1"></canvas>
+<i id="cover"></i>
+<p id="turn">Turn your phone sideways for the big picture</p>
+<p id="up">Turn your phone upright for this arena</p>
+<div id="load"><h1><img src="logo.webp" alt="Raid and Arena"></h1><div id="bar"><div id="fill"></div></div><p id="msg">Loading the game</p></div>
+<script>if (navigator.audioSession) navigator.audioSession.type = "playback"; // an iPhone on silent would mute the whole game</script>
+<script src="Build/Web.loader.js?v=20270102195748"></script>
+<script>
+// Unity names the save folder after the page address. A fixed name keeps the trophies when the address changes.
+Object.defineProperty(document, "URL", { value: location.origin + "/goblin-arena/" });
+{
+const $ = i => document.getElementById(i);
+let game, upright = false;
+const hold = () => screen.orientation.lock(upright ? "portrait" : "landscape");
+// Phones and tablets that allow it go full screen with the first tap. iPhones do not allow it for web pages.
+if (document.fullscreenEnabled && matchMedia("(pointer:coarse)").matches) addEventListener("click", () => {
+  document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(hold).catch(() => {});
+}, { once: true });
+const fail = e => { $("load").style.display = "flex"; $("msg").textContent = "The game could not start: " + (e && e.message || e); };
+createUnityInstance($("c"), {
+  arguments: [],
+  dataUrl: "Build/Web.data?v=20270102195748",
+  frameworkUrl: "Build/Web.framework.js?v=20270102195748",
+  codeUrl: "Build/Web.wasm?v=20270102195748",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "Goblin Arena", productName: "Goblin Arena", productVersion: "0.1",
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+  showBanner: (m, type) => { if (type === "error") fail(m); }
+}, p => { $("fill").style.width = Math.round(p * 100) + "%"; })
+  .then(g => {
+    game = g;
+    if (TEST) {
+      window.game = game;
+      const s = document.createElement("script");
+      s.src = "notes.js?" + Date.now(); s.onload = () => game.SendMessage("Game", "TestMode");
+      document.body.append(s);
+    }
+    // The picture fills the whole screen; the game keeps its buttons clear of the notch and of the bar on top.
+    const tell = () => {
+      const s = getComputedStyle($("cover")), b = $("c").getBoundingClientRect(), part = (px, of) => Math.min(.45, Math.max(0, px / of)).toFixed(4);
+      game.SendMessage("Game", "Covered", [part(parseFloat(s.paddingLeft) - b.left, b.width), part(parseFloat(s.paddingTop) - b.top, b.height), part(parseFloat(s.paddingRight) - innerWidth + b.right, b.width), part(parseFloat(s.paddingBottom) - innerHeight + b.bottom, b.height)].join());
+      // The upright arena waits until the phone is held upright.
+      const aslant = upright && innerWidth > innerHeight && matchMedia("(pointer:coarse)").matches;
+      document.body.classList.toggle("aslant", aslant);
+      game.SendMessage("Game", "Aslant", aslant ? "1" : "0");
+    };
+    window.turnPage = up => {
+      upright = up;
+      document.body.classList.toggle("upright", up);
+      if (document.fullscreenElement) hold().catch(() => {});
+      setTimeout(tell);
+    };
+    tell(); addEventListener("resize", tell); addEventListener("orientationchange", () => setTimeout(tell, 400));
+    $("load").style.display = "none";
+  }).catch(fail);
+}
+</script>
+</body>
+</html>

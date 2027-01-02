@@ -1,0 +1,10 @@
+{
+  "name": "Raid and Arena Test",
+  "short_name": "Goblin Test",
+  "start_url": "./?test",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#20302a",
+  "theme_color": "#20302a",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
